@@ -7,6 +7,7 @@ must not import from this tree; platform selection belongs at deployment time.
 - `frontier/`: OLCF Frontier (Slurm)
 - `aurora/`: ALCF Aurora (PBS Pro)
 - `perlmutter/`: NERSC Perlmutter (Slurm)
+- `lux/`: OLCF Lux (Slurm, AMD MI355X); currently the W-alloy QE campaign port only
 
 ## One-command Python installation
 
