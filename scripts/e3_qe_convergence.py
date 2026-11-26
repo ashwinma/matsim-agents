@@ -32,6 +32,22 @@ TASKS = {
     "phosphorene-c25": ("phosphorene", "f0000", "vacuum", 25.0),
     "phosphorene-c30": ("phosphorene", "f0000", "vacuum", 30.0),
     "phosphorene-c15": ("phosphorene", "f0000", "vacuum", 15.0),
+    # follow-ups requested by Max: plateau check at 1.4x, second frames at 1.2x (1.0x = original validation pw.out)
+    "fcc_cantor-x1.4": ("fcc_cantor", "f0000", "cutoff", 1.4),
+    "lifepo4-28-x1.4": ("lifepo4", "f0029", "cutoff", 1.4),
+    "lifepo4-112-x1.4": ("lifepo4", "f0013", "cutoff", 1.4),
+    "nb_ta_o-f0018": ("nb_ta_o", "f0018", "cutoff", FACTOR),
+    "phosphorene-canary": ("phosphorene", "f0000", "cutoff", FACTOR),
+    "phosphorene-canary-a": ("phosphorene", "f0000", "cutoff", FACTOR),
+    "phosphorene-canary-b": ("phosphorene", "f0000", "cutoff", FACTOR),
+    "phosphorene-canary-d": ("phosphorene", "f0000", "cutoff", FACTOR),
+    "phosphorene-canary-c": ("phosphorene", "f0000", "cutoff", FACTOR),
+    "nb_ta_o-canary": ("nb_ta_o", "f0008", "cutoff", FACTOR),
+    "nb_ta_o-f0002": ("nb_ta_o", "f0002", "cutoff", FACTOR),
+    "nb_ta_o-f0022": ("nb_ta_o", "f0022", "cutoff", FACTOR),
+    "zn_formate_mof-f0008": ("zn_formate_mof", "f0008", "cutoff", FACTOR),
+    "lifepo4-28-f0019": ("lifepo4", "f0019", "cutoff", FACTOR),
+    "lifepo4-28-f0004": ("lifepo4", "f0004", "cutoff", FACTOR),
 }
 
 
@@ -63,13 +79,15 @@ def _parse(out: Path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["run", "report"])
+    ap.add_argument("cmd", choices=["run", "report", "followup"])
     ap.add_argument("--nodes", type=int, default=1)
     ap.add_argument("--only")
     ap.add_argument("--timeout-sec", type=int, default=14400)
     args = ap.parse_args()
     if args.cmd == "run":
         run(args)
+    elif args.cmd == "followup":
+        followup()
     else:
         report()
 
@@ -152,6 +170,66 @@ def report():
     (OUT / "summary.json").write_text(json.dumps(rows, indent=1))
     for r in rows:
         print(json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items()}))
+
+
+def _state(out: Path):
+    """Magnetic state / SCF quality fingerprint from a pw.out."""
+    t = out.read_text(errors="replace")
+    g = lambda pat: (re.findall(pat, t) or [None])[-1]
+    return {"tot_mag": g(r"total magnetization\s+=\s+(\S+)"), "abs_mag": g(r"absolute magnetization\s+=\s+(\S+)"),
+            "scf_acc_Ry": g(r"estimated scf accuracy\s+<\s+(\S+)"), "n_iter": g(r"convergence has been achieved in\s+(\d+)")}
+
+
+def _load(mat, frame, name=None):
+    """(parsed pw.out, state, wall_h) for a task result dir or the original (1.0x) validation frame."""
+    if name is None:
+        out = INPUTS / "validation" / mat / "frames" / frame / "pw.out"
+        return _parse(out), _state(out), None
+    r = json.loads((OUT / name / "result.json").read_text())
+    return r, _state(OUT / name / "pw.out"), r["wall_s"] / 3600
+
+
+def _cmp(a, b):
+    n = len(a["forces"])
+    dF = np.asarray(a["forces"]) - np.asarray(b["forces"])
+    norm = np.linalg.norm(dF, axis=1)
+    return {"dE_meV_atom": (a["energy_eV"] - b["energy_eV"]) / n * 1000, "MAE_dF": float(np.abs(dF).mean()),
+            "rms_dF": float(np.sqrt((dF ** 2).mean())), "max_dF": float(np.abs(dF).max()), "max_dFnorm": float(norm.max())}
+
+
+def followup():
+    """Max's follow-ups: (1) 1.0/1.2/1.4x force+energy deltas, (2) relative energy between two frames."""
+    res = {"plateau": [], "relative": []}
+    for lab, mat, frame, n12, n14 in [("fcc_cantor", "fcc_cantor", "f0000", "fcc_cantor", "fcc_cantor-x1.4"),
+                                      ("lifepo4-28", "lifepo4", "f0029", "lifepo4-28", "lifepo4-28-x1.4"),
+                                      ("lifepo4-112", "lifepo4", "f0013", "lifepo4-112", "lifepo4-112-x1.4")]:
+        if not (OUT / n14 / "result.json").exists():
+            continue
+        a1, s1, _ = _load(mat, frame)
+        a12, s12, w12 = _load(mat, frame, n12)
+        a14, s14, w14 = _load(mat, frame, n14)
+        res["plateau"].append({"system": lab, "n_atoms": a1["n_atoms"], "done14": a14.get("done"),
+                               "1.0->1.2": _cmp(a12, a1), "1.2->1.4": _cmp(a14, a12), "1.0->1.4": _cmp(a14, a1),
+                               "state": {"1.0": s1, "1.2": s12, "1.4": s14}, "wall_h": {"1.2": w12, "1.4": w14}})
+    for lab, mat, f1, n1, f2, n2 in [("nb_ta_o", "nb_ta_o", "f0008", "nb_ta_o", "f0002", "nb_ta_o-f0002"),
+                                     ("zn_formate_mof", "zn_formate_mof", "f0015", "zn_formate_mof", "f0008", "zn_formate_mof-f0008"),
+                                     ("lifepo4-28 (f0019)", "lifepo4", "f0029", "lifepo4-28", "f0019", "lifepo4-28-f0019"),
+                                     ("lifepo4-28 (f0004)", "lifepo4", "f0029", "lifepo4-28", "f0004", "lifepo4-28-f0004")]:
+        if not (OUT / n2 / "result.json").exists():
+            continue
+        a1_10, s1_10, _ = _load(mat, f1)
+        a1_12, s1_12, _ = _load(mat, f1, n1)
+        a2_10, s2_10, _ = _load(mat, f2)
+        a2_12, s2_12, w = _load(mat, f2, n2)
+        n = a1_10["n_atoms"]
+        rel10 = (a2_10["energy_eV"] - a1_10["energy_eV"]) / n * 1000
+        rel12 = (a2_12["energy_eV"] - a1_12["energy_eV"]) / n * 1000
+        res["relative"].append({"system": lab, "frames": [f1, f2], "n_atoms": n, "dE21_1.0x_meV_atom": rel10,
+                                "dE21_1.2x_meV_atom": rel12, "rel_err_meV_atom": rel12 - rel10, "done": a2_12.get("done"),
+                                "frame2_cmp_1.2_vs_1.0": _cmp(a2_12, a2_10),
+                                "state": {f1: [s1_10, s1_12], f2: [s2_10, s2_12]}, "wall_h_frame2": w})
+    (OUT / "followup.json").write_text(json.dumps(res, indent=1))
+    print(json.dumps(res, indent=1))
 
 
 if __name__ == "__main__":

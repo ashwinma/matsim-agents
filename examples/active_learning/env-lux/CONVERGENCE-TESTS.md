@@ -61,3 +61,31 @@ Interpretation:
   was ~1.07 h baseline vs 1.23 h, i.e. only ~15% more) -- the +20% cost is small, so raising is cheap if Max wants strict
   convergence; a x1.2 re-test would then still need a x1.4 check to confirm a plateau (not run).
 - Vacuum: 20.24 A is ample for phosphorene (15 A would suffice).
+
+## Follow-ups requested by Max (status: BLOCKED, no valid results yet)
+
+Requested: (1) fcc_cantor and LiFePO4 at 1.4x SSSP cutoffs, to check that forces plateau by 1.2x (report force MAE,
+rms, max, dE); (2) a second frame at 1.0x and 1.2x for Nb-Ta-O, Zn-formate MOF and LiFePO4-28, to check that the
+relative energy E_frame2 - E_frame1 changes by less than 1 meV/atom.
+
+Prepared (driver `scripts/e3_qe_convergence.py`, new tasks plus a `followup` subcommand that tabulates MAE/rms/max dF,
+dE, relative-energy error, and the final total/absolute magnetization, SCF accuracy and iteration count per run):
+- 1.4x: `fcc_cantor-x1.4` (f0000), `lifepo4-28-x1.4` (f0029), `lifepo4-112-x1.4` (f0013).
+- Second frames, chosen from baseline total force (|F| as a strain/rattle proxy) to differ from the reference frame:
+  nb_ta_o f0008 (0.54) vs f0002 (0.38, low); zn_formate_mof f0015 (4.82) vs f0008 (5.96, high);
+  lifepo4-28 f0029 (0.57) vs f0019 (1.00, high) and f0004 (0.43, low). The 1.0x energies come from the existing
+  validation `pw.out` of each frame (bit-reproducible, see controls above), so only the 1.2x runs are needed.
+
+Why no numbers: on 2026-11-25 every Lux QE run on this checkout degraded badly (jobs 438291, 438356, 438376, 438417,
+438424-438453; nodes lux012/059/082/180/184/401-408/016, so not a single bad node). Phosphorene, which took 16 s
+in total on 2026-11-17, now needs ~70 s per SCF iteration, with GPUs ~1% busy and the CPUs idle. Larger systems either crash
+at SCF iteration 1 with `UCX ERROR Failed to create ipc` (rocm_ipc_md.c; nb_ta_o f0018/f0002/f0022), or crawl with a
+diverging SCF (lifepo4-28 at 1.4x: estimated accuracy ~5 Ry after 7 iterations, 750 s each). These outputs are invalid and
+must not be used (kept under `convergence/*-x1.4`, `*.failed*`, `phosphorene-canary*`).
+Finding: the shared `/lustre/orion/ven136/proj-shared/qe/76omp-bf7acca2/bin/qe-gpu-bind` was replaced on 2026-11-20 18:32
+(owner quemoore) by a 22-byte `exec "$@"` no-op. `_qe-step-lux.sh` documents that bare pw.x is ~14x slower than with the
+real wrapper. Overriding `UCX_TLS` (no rocm_ipc / tcp only) and disabling UCC did not help, and a local stand-in that only sets
+`ROCR_VISIBLE_DEVICES = local_rank mod 8` did not help either (not committed), so the real wrapper must be restored or
+the new binding recipe obtained from the QE maintainer before these follow-ups (about 17 node-hours in total) are
+re-run: `sbatch -N 8 scripts/sbatch_e3_qe_convergence.sh --only fcc_cantor-x1.4,lifepo4-28-x1.4,lifepo4-112-x1.4,nb_ta_o-f0002,zn_formate_mof-f0008,lifepo4-28-f0019,lifepo4-28-f0004`
+then `e3_qe_convergence.py followup`.
