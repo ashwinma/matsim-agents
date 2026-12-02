@@ -11,3 +11,4 @@ export E3_QE_VALIDATION_SET=$I/validation-phosphorene.extxyz ELEMENTAL_REFERENCE
 export MATSIM_E3_OBJECTIVES_PATH=$PROJ_ROOT/benchmarks/e3/scientific-objectives-lux.yaml
 export MATSIM_E3_MLIP_STRUCTURES_PER_ROUND=64 MATSIM_E3_GPUS_PER_NODE=${MATSIM_E3_GPUS_PER_NODE:-8}
 export PYTHONPATH=$PROJ_ROOT/src:$PROJ_ROOT
+export MACE_ARTIFACT_DIR=$HOME/.cache  # frozen E3-MLIP cache: $MACE_ARTIFACT_DIR/mace/maceomat0mediummodel (sha256 d4b14be9...)

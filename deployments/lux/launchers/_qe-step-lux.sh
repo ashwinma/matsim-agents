@@ -151,6 +151,13 @@ export QE76_GPUS_PER_NODE="${STEP_GPUS}"
 # srun directly and lets pw.x's real exit code (including that 134)
 # propagate untouched, per spec -- callers on Lux must treat "JOB DONE." in
 # the output as the convergence signal, not a zero exit code.
+# Single-rank mode (QE_SINGLE_RANK=1): multi-rank pw.x stalls before SCF iteration 1 on Lux since ~2026-11-20
+# (see lux-qe-regression/FINDINGS.md); one MPI rank per label with its OMP threads works (phosphorene f0000:
+# 16.8 s with 16 threads). Only affects the container-mode path; launch parallelism only, no physics change.
+if [[ "${IN_CONTAINER}" == 1 && "${QE_SINGLE_RANK:-0}" == 1 ]]; then
+  RANKS_PER_NODE=1; THREADS_PER_RANK="${QE_SINGLE_RANK_THREADS:-16}"; NNODES=1
+  echo "[qe-step] QE_SINGLE_RANK=1: 1 rank x ${THREADS_PER_RANK} threads, no qe-gpu-bind"
+fi
 if [[ "${IN_CONTAINER}" == 1 ]]; then
   HOST_STEP="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_qe-host-step-lux.sh"
   echo "[qe-step] (container) srun ${STEP_SHARE[*]} ${STEP_GPU_FLAGS[*]} -N ${NNODES} --ntasks-per-node=${RANKS_PER_NODE}" \
@@ -165,7 +172,7 @@ if [[ "${IN_CONTAINER}" == 1 ]]; then
     --cpu-bind=none \
     --mpi=pmix \
     --export=NONE \
-    /usr/bin/env "QE_MODULEPATH=${MODULEPATH:-}" /bin/bash "${HOST_STEP}" "${PW_BIN}" "${INPUT}" "${WORK_DIR}" "${THREADS_PER_RANK}" "${QE76_GPUS_PER_NODE}"
+    /usr/bin/env "QE_MODULEPATH=${MODULEPATH:-}" /bin/bash "${HOST_STEP}" "${PW_BIN}" "${INPUT}" "${WORK_DIR}" "${THREADS_PER_RANK}" "${QE76_GPUS_PER_NODE}" "${QE_SINGLE_RANK:-0}"
 fi
 
 echo "[qe-step] srun ${STEP_SHARE[*]} ${STEP_GPU_FLAGS[*]} -N ${NNODES} --ntasks-per-node=${RANKS_PER_NODE}" \

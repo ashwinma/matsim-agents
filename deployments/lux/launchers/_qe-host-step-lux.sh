@@ -19,4 +19,11 @@ export OMP_NUM_THREADS="${THREADS}" OMP_PLACES=cores OMP_PROC_BIND=close
 export OMP_TARGET_OFFLOAD="${OMP_TARGET_OFFLOAD:-DEFAULT}" OMP_STACKSIZE="${OMP_STACKSIZE:-512M}"
 export QE76_GPUS_PER_NODE="${GPUS}"
 cd "${WORK_DIR}"
-exec qe-gpu-bind "${PW_BIN}" -i "${INPUT}"
+# The shared qe-gpu-bind was replaced by a no-op `exec "$@"` on 2026-11-20 (ranks then stay off the GPUs,
+# ~70x slower SCF); fall back to the local equivalent (same as wip/qe-convergence-tests).
+BIND="$(command -v qe-gpu-bind)"
+if [[ "$(wc -c < "${BIND}")" -lt 100 ]]; then
+  BIND="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/qe-gpu-bind-local.sh"
+  echo "[qe-host-step] WARNING: shared qe-gpu-bind is a no-op; using ${BIND}"
+fi
+exec "${BIND}" "${PW_BIN}" -i "${INPUT}"
