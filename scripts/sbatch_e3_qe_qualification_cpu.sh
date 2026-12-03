@@ -1,7 +1,7 @@
 #!/bin/bash
 # CPU-build comparison: qe/7.13.0-afar-23.2.1 pw.x (no omp-target offload) on one LiFePO4 qualification frame.
-# usage: sbatch -J qual-cpu scripts/sbatch_e3_qe_qualification_cpu.sh <run_dir_with_pw.in>
-#SBATCH -A ven136
+# usage: sbatch -A "$ACCOUNT" -J qual-cpu scripts/sbatch_e3_qe_qualification_cpu.sh <run_dir_with_pw.in>
+# Account is NOT hardcoded: pass it at submit time, e.g. ACCOUNT=ven136 (or csc709); sbatch -A "$ACCOUNT" scripts/sbatch_e3_qe_qualification_cpu.sh ...
 #SBATCH -p batch
 #SBATCH -N 1
 #SBATCH --exclusive

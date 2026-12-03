@@ -1,8 +1,8 @@
 #!/bin/bash
 # One 1-node job per manifest entry. usage:
-#   sbatch -t 06:00:00 --array=0-12%10 -J qual-long scripts/sbatch_e3_qe_qualification.sh long
-#   sbatch -t 02:00:00 --array=0-23%14 -J qual-short scripts/sbatch_e3_qe_qualification.sh short
-#SBATCH -A ven136
+#   sbatch -A "$ACCOUNT" -t 06:00:00 --array=0-12%10 -J qual-long scripts/sbatch_e3_qe_qualification.sh long
+#   sbatch -A "$ACCOUNT" -t 02:00:00 --array=0-23%14 -J qual-short scripts/sbatch_e3_qe_qualification.sh short
+# Account is NOT hardcoded: pass it at submit time, e.g. ACCOUNT=ven136 (or csc709); sbatch -A "$ACCOUNT" scripts/sbatch_e3_qe_qualification.sh ...
 #SBATCH -p batch
 #SBATCH -N 1
 #SBATCH --exclusive

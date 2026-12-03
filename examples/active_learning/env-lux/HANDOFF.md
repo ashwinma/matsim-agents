@@ -27,6 +27,14 @@ Lux files that ship with the branch: `deployments/lux/launchers/` (`_qe-step-lux
   sets it and runs a one-frame pw.x health gate (phosphorene f0000, expects `JOB DONE`, no `UCX ERROR`, E = -55.9747 Ry)
   before starting the driver; it also moves aside (never deletes) a stale run dir that has no completed labels.
 
+## Slurm account and pilot k-mesh
+
+- No `#SBATCH -A` is hardcoded in any launcher: choose the account (`ven136` or `csc709`) per job,
+  `ACCOUNT=ven136; sbatch -A "$ACCOUNT" examples/active_learning/env-lux/pilot-launch/sbatch_pilot.sh`.
+  (`/lustre/orion/ven136/...` paths are storage locations, not the account, and are unchanged.)
+- The phosphorene pilot keeps the fixed 7x5x1 mesh (`E3_QE_KPTS`, via `pilot-launch/env.sh` -> `phosphorene.sh`) for workflow
+  verification; it does not source `kdensity.sh`. 0.07 1/A stays the recommended production setting, pending relabel.
+
 ## Secrets
 
 `pilot-launch/sbatch_pilot.sh` needs the vLLM key but never contains it. Provide it as `MATSIM_VLLM_API_KEY`, or as a file

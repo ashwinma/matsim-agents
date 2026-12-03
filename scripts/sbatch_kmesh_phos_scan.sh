@@ -1,7 +1,7 @@
 #!/bin/bash
 # Phosphorene k-mesh convergence scan: relabel a few validation frames with a sequence of k spacings (Gamma-only along vacuum)
-# plus Max's fixed 7x5x1. usage: sbatch -N 6 -t 04:00:00 -J kscan-phos scripts/sbatch_kmesh_phos_scan.sh
-#SBATCH -A ven136
+# plus Max's fixed 7x5x1. usage: sbatch -A "$ACCOUNT" -N 6 -t 04:00:00 -J kscan-phos scripts/sbatch_kmesh_phos_scan.sh
+# Account is NOT hardcoded: pass it at submit time, e.g. ACCOUNT=ven136 (or csc709); sbatch -A "$ACCOUNT" scripts/sbatch_kmesh_phos_scan.sh ...
 #SBATCH -p batch
 #SBATCH --exclusive
 #SBATCH --gpus-per-node=8

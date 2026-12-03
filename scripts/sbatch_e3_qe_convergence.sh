@@ -1,6 +1,6 @@
 #!/bin/bash
-# usage: sbatch -N <n> -t <hh:mm:ss> -J qe-conv scripts/sbatch_e3_qe_convergence.sh [--only a,b]
-#SBATCH -A ven136
+# usage: sbatch -A "$ACCOUNT" -N <n> -t <hh:mm:ss> -J qe-conv scripts/sbatch_e3_qe_convergence.sh [--only a,b]
+# Account is NOT hardcoded: pass it at submit time, e.g. ACCOUNT=ven136 (or csc709); sbatch -A "$ACCOUNT" scripts/sbatch_e3_qe_convergence.sh ...
 #SBATCH -p batch
 #SBATCH --exclusive
 #SBATCH --gpus-per-node=8

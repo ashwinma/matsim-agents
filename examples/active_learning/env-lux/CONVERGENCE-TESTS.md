@@ -87,5 +87,5 @@ Finding: the shared `/lustre/orion/ven136/proj-shared/qe/76omp-bf7acca2/bin/qe-g
 real wrapper. Overriding `UCX_TLS` (no rocm_ipc / tcp only) and disabling UCC did not help, and a local stand-in that only sets
 `ROCR_VISIBLE_DEVICES = local_rank mod 8` did not help either (not committed), so the real wrapper must be restored or
 the new binding recipe obtained from the QE maintainer before these follow-ups (about 17 node-hours in total) are
-re-run: `sbatch -N 8 scripts/sbatch_e3_qe_convergence.sh --only fcc_cantor-x1.4,lifepo4-28-x1.4,lifepo4-112-x1.4,nb_ta_o-f0002,zn_formate_mof-f0008,lifepo4-28-f0019,lifepo4-28-f0004`
+re-run: `sbatch -A "$ACCOUNT" -N 8 scripts/sbatch_e3_qe_convergence.sh --only fcc_cantor-x1.4,lifepo4-28-x1.4,lifepo4-112-x1.4,nb_ta_o-f0002,zn_formate_mof-f0008,lifepo4-28-f0019,lifepo4-28-f0004`
 then `e3_qe_convergence.py followup`.

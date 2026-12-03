@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH -A ven136
+# Account is NOT hardcoded: pass it at submit time, e.g. ACCOUNT=ven136 (or csc709); sbatch -A "$ACCOUNT" examples/active_learning/env-lux/pilot-launch/sbatch_pilot.sh ...
 #SBATCH -p batch
 #SBATCH -N 8
 #SBATCH --gpus-per-node=8

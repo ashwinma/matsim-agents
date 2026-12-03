@@ -35,7 +35,7 @@ the best available proxy.
 - One allocation per material of **16 nodes** (geometry needs 16). Set `resources.pools.dft` to
   `{nodes: 16, devices: 8, max_concurrent: 16}`, one node per label, so 16 labels/iteration run in **one wave**
   (the current 8-node pool would need two waves). Training and MLIP stay on one GPU of the first node.
-- Account `ven136`, partition `batch`, 1-day limit. Wall time per iteration = geometry (about 6 min + 15 min startup,
+- Account: `ven136` or `csc709`, chosen per job and passed as `sbatch -A "$ACCOUNT"` (never hardcoded), partition `batch`, 1-day limit. Wall time per iteration = geometry (about 6 min + 15 min startup,
   assumed) + slowest label + MACE fine-tune (assumed 15 min) + overhead.
 
 | Material | Iteration (approx.) | 3 iterations | Slurm request | Node-hours |

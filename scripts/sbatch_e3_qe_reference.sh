@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run one e3_qe_reference_inputs.py subcommand inside a Lux allocation.
-# usage: sbatch -N <n> -t <hh:mm:ss> -J <name> scripts/sbatch_e3_qe_reference.sh <material> <elemental|validation> [extra args...]
-#SBATCH -A ven136
+# usage: sbatch -A "$ACCOUNT" -N <n> -t <hh:mm:ss> -J <name> scripts/sbatch_e3_qe_reference.sh <material> <elemental|validation> [extra args...]
+# Account is NOT hardcoded: pass it at submit time, e.g. ACCOUNT=ven136 (or csc709); sbatch -A "$ACCOUNT" scripts/sbatch_e3_qe_reference.sh ...
 #SBATCH -p batch
 #SBATCH --exclusive
 #SBATCH --gpus-per-node=8

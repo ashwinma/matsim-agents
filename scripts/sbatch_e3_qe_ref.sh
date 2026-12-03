@@ -1,6 +1,6 @@
 #!/bin/bash
-# usage: sbatch -J name -t 04:00:00 scripts/sbatch_e3_qe_ref.sh <material/frame/name>
-#SBATCH -A ven136
+# usage: sbatch -A "$ACCOUNT" -J name -t 04:00:00 scripts/sbatch_e3_qe_ref.sh <material/frame/name>
+# Account is NOT hardcoded: pass it at submit time, e.g. ACCOUNT=ven136 (or csc709); sbatch -A "$ACCOUNT" scripts/sbatch_e3_qe_ref.sh ...
 #SBATCH -p batch
 #SBATCH -N 1
 #SBATCH --exclusive
